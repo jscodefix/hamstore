@@ -1,0 +1,38 @@
+{
+  "Description": "create a DynamoDB table for hamstore data store",
+  "Resources": {
+    "keystore": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "TableName": "<my-table-name>",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "hamdata",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "hamdata",
+            "KeyType": "HASH"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true,
+          "SSEType": "KMS",
+          "KMSMasterKeyId": "<key-id-or-arn>"
+        },
+        "BillingMode": "PAY_PER_REQUEST"
+      }
+    }
+  },
+  "Outputs": {
+    "TableName": {
+      "Value": {
+        "Ref": "keystore"
+      },
+      "Description": "name of the hamstore DynamoDB table"
+    }
+  }
+}
+
