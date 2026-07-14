@@ -1,27 +1,40 @@
 # Summary
 
-Hamstore is an easy, lightweight way to store data about your pipeline runs. As you go through your pipeline, you're going to produce a lot of information that's relevant to your pipeline instance, and having to store that in a text file or pass parameters between jobs can get very unwieldy very quickly. Hamstore utilizes two AWS services (Amazon DynamoDB and AWS Key Management Service) to provide an easy way to securely store the data your pipeline needs, without the bother of having to set it up yourself.
+Hamstore is a light-weight Ruby library to temporarily store CI/CD pipeline metadata. As a pipeline executes, unique instance parameters are created
+that relate to the pipeline execution; for example a ? or a ?.
+Passing the parameters between jobs or temporarily storing the pipeline instance metadata in a text file can be cumbersome and complicated.
+Hamstore utilizes two AWS services (Amazon DynamoDB and AWS Key Management Service) to provide an easy way to securely store and retrieve the
+pipeline metadata.
 
-Hamstore keeps all the values in a DynamoDB table. Hamstore follows the Amazon best practice of "always encrypt data at rest"; all values are encrypted using KMS, so you can safely secure sensitive data.  All calls require specifying the data store name, and the KMS key to use to encrypt with. Most of the time you'll probably just be looking up single values, but functionality is provided to dump the entire data store so it can be viewed easily.
+Hamstore keeps all the values in a DynamoDB table. Hamstore follows the Amazon best practice of "always encrypt data at rest".
+All values are encrypted using KMS, so you can safely secure sensitive data.  All of the Hamstore Ruby methods or CLI commands require specifying
+the table name and the KMS key used for encryption.
+Most of the time you'll probably just be looking up single values, but functionality is provided to dump the entire table so it can be easily viewed.
 
 # Prerequisites
 
+## AWS CloudFormation
+TODO:
+
 ## AWS DynamoDB Table
 
-Hamstore uses an AWS DynamoDB table to store keys and values.  Refer to the development section below for configuration details.
+Hamstore uses AWS DynamoDB tables to store keys and values.  Refer to the development section below for configuration details.
+
+Refer to the [AWS DynamoDB developer documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html) for technical details.
 
 # Usage
 
 **cli**
 
-Shell scripts are the most common building blocks of pipeline jobs, so using the CLI is probably the easiest way to store and retrieve values. You can use the following commands to manipulate your data store:
+Shell scripts are the most common building blocks of pipeline jobs, so using the CLI is probably the easiest way to store and retrieve values.
+You can use the following commands to manipulate your data store:
 
     $ hamstore.rb store --table <table-name> --identifier <pipeline-name> --keyname <key> --value <value> --kmsid <kms-key-id>
     $ hamstore.rb retrieve --table <table-name> --identifier <pipeline-name> --keyname <key>
 
 **api**
 
-If your pipeline scripts happen to be written in Ruby, you can just call Hamstore APIs directly, and get a bit more flexibility:
+If your pipeline scripts happen to be written in Ruby, Hamstore API method calls can be used (for a bit more flexibility?):
 
     hamstore = Hamstore.new(table_name: <table-name>, key_id: <ksm-key-id>)
     hamstore.store(<pipeline-name>, <key>, <value>)
@@ -30,17 +43,19 @@ If your pipeline scripts happen to be written in Ruby, you can just call Hamstor
 
 # Development
 
-If you want to develop new features or fix bugs in Hamstore, awesome! You'll probably want to know how to run the tests, though, so here's how:
+To test and validate the Hamstore library, Rspec tests are provided.
 
-* First, you'll need to set up a KMS key. Since KMS keys cost money and cannot be deleted after creation, you'll probably want to [do that part manually](https://console.aws.amazon.com/iam/home?encryptionKeys/#encryptionKeys/us-east-1).
+* First, a KMS key is required. Since KMS keys cost money and cannot be deleted after creation, it is recommended
+to [create a KMS key from the AWS console](https://console.aws.amazon.com/iam/home?encryptionKeys/#encryptionKeys/us-east-1).
 
-Read the [AWS KMS documentation](https://docs.aws.amazon.com/kms/latest/developerguide/create-keys.html).
+Refer to the [AWS KMS documentation](https://docs.aws.amazon.com/kms/latest/developerguide/create-keys.html) for technical details.
 
-* After your KMS key is created, you'll want to create a DynamoDB table to store your values in. We've provided a simple CloudFormation template for that, which you can run with the following command:
+* After the KMS key is created, create a DynamoDB table to store the metadata. A simple CloudFormation template is provided and used in the following
+command:
 
     ```aws cloudformation create-stack --stack-name <stack-name> --template-body file://config/dynamo.json```
 
-After which, you'll need to find the name of your DynamoDB table and store that value for later.
+The name of the DynamoDB table will be needed and stored for further usage.
 
     export table_name=`aws cloudformation describe-stacks --stack-name <stack-name> --query Stacks[*].Outputs[*].OutputValue --output text`
 
