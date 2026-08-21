@@ -50,17 +50,24 @@ to [create a KMS key from the AWS console](https://console.aws.amazon.com/iam/ho
 
 Refer to the [AWS KMS documentation](https://docs.aws.amazon.com/kms/latest/developerguide/create-keys.html) for technical details.
 
-* After the KMS key is created, create a DynamoDB table to store the metadata. A simple CloudFormation template is provided and used in the following
-command:
+* After the KMS key is created, create a new stack that contains a DynamoDB table that will store the pipeline metadata.
 
-    ```aws cloudformation create-stack --stack-name <stack-name> --template-body file://config/dynamo.json```
+Edit the simple CloudFormation template (./config/dynamo.json) using the KMS key and setting a new DynamoDB table name.
+Then create the new stack by setting a <stack-name> on the command line:
 
-The name of the DynamoDB table will be needed and stored for further usage.
+    $ aws cloudformation create-stack --stack-name <stack-name> --template-body file://config/dynamo.json
 
-    export table_name=`aws cloudformation describe-stacks --stack-name <stack-name> --query Stacks[*].Outputs[*].OutputValue --output text`
+* Run the Rspec tests.
 
-    rspec
-    bundle exec cucumber region=<aws-region> table_name="$table_name" key_id=<kms-key-id>  # TODO: command-line options not used
+Set a shell variable to the name of the DynamoDB table (again use the <stack-name> on the command line). Then run Rspec.
+
+    $ export table_name=`aws cloudformation describe-stacks --stack-name <stack-name> --query Stacks[*].Outputs[*].OutputValue --output text`
+    $ rspec
+
+* Run the Cucumber tests; note that the table_name shell variable is used, as set above.
+
+    $ source .env
+    $ bundle exec cucumber
 
 # Comparison to Hamburgerstore
 
